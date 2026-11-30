@@ -1,0 +1,51 @@
+name: Puerta de calidad del modelo
+
+on:
+  push:
+    paths:
+      - 'integracion_continua/**'
+      - '.github/workflows/calidad.yml'
+
+  pull_request:
+    paths:
+      - 'integracion_continua/**'
+      - '.github/workflows/calidad.yml'
+
+  workflow_dispatch:
+    inputs:
+      modelo:
+        description: Modelo que se desea evaluar
+        required: true
+        default: modelo_int8.onnx
+        type: choice
+        options:
+          - modelo_int8.onnx
+          - modelo_sin_entrenar.onnx
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: integracion_continua
+
+    steps:
+      - name: Obtener repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar puerta de calidad
+        env:
+          MODELO: ${{ inputs.modelo || 'modelo_int8.onnx' }}
+        run: python -m pytest -v -s test_modelo.py
